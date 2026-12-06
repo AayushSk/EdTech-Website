@@ -86,25 +86,34 @@ const CourseBuilderForm = () => {
   }
 
   return (
-    <div className='text-white'>
-      <p>Course Builder</p>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <div>
-          <label htmlFor="sectionName">Section Name <sup>*</sup></label>
+    <div className='text-richblack-5'>
+      <div className="mb-6">
+        <h2 className="text-xl font-semibold text-richblack-5">Course Builder</h2>
+        <p className="mt-1 text-sm text-richblack-300">
+          Organize your course into sections and lectures.
+        </p>
+      </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-medium text-richblack-25" htmlFor="sectionName">
+            Section Name <sup className="text-pink-200">*</sup>
+          </label>
           <input type="text"
             id="sectionName"
             name='sectionName'
             placeholder="Add Section Name"
             {...register("sectionName", { required: true })}
-            className='w-full'
+            aria-invalid={Boolean(errors.sectionName)}
+            aria-describedby={errors.sectionName ? "sectionName-error" : undefined}
+            className='form-style w-full'
           />
           {errors.sectionName && (
-            <span>
+            <span id="sectionName-error" role="alert" className="text-xs text-pink-200">
               Section Name is required
             </span>
           )}
         </div>
-        <div className='mt-10 flex'>
+        <div className='flex flex-wrap items-center gap-4'>
           <IconBtn
             type="Submit"
             disabled={loading}
@@ -114,7 +123,7 @@ const CourseBuilderForm = () => {
                 : (editSectionName ? "Edit Section Name" : "Create Section")
             }
             outline={true}
-            customClasses={"text-white"}>
+            customClasses={"text-yellow-50"}>
             <CiCirclePlus className='text-yellow-100 text-2xl font-bold' />
           </IconBtn>
           {
@@ -122,7 +131,7 @@ const CourseBuilderForm = () => {
               <button
                 type='button'
                 onClick={cancelEdit}
-                className="text-sm text-richblack-300 underline"
+                className="rounded-md px-3 py-2 text-sm font-medium text-richblack-300 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-50"
               >
                 Cancel Edit
               </button>
@@ -138,15 +147,17 @@ const CourseBuilderForm = () => {
         )
       }
 
-      <div className='flex gap-x-3 justify-end mt-10'>
+      <div className='mt-10 flex justify-end gap-x-3'>
         <button
+          type="button"
           onClick={goBack}
-          className='rounded-md cursor-pointer flex items-center'
+          className='flex min-h-11 cursor-pointer items-center rounded-md px-5 font-medium text-richblack-200 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-50'
         >Back</button>
 
         <IconBtn
+          type="button"
           text="Next"
-          onClick={goToNext}>
+          onclick={goToNext}>
           <MdNavigateNext />
         </IconBtn>
       </div>

@@ -121,7 +121,6 @@ export default function CourseInformationForm() {
         if (currentValues.courseImage !== course.thumbnail) {
           formData.append("thumbnailImage", data.courseImage)
         }
-        console.log("Edit Form data: ", formData)
         setLoading(true)
         const result = await editCourseDetails(formData)
         setLoading(false)
@@ -152,13 +151,12 @@ export default function CourseInformationForm() {
       dispatch(setCourse(result))
     }
     setLoading(false)
-    console.log("FORMDATA",formData)
   }
 
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-8 rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-6 text-black"
+      className="space-y-8 rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-6 text-richblack-5"
     >
       {/* Course Title */}
       <div className="flex flex-col space-y-2">
@@ -255,7 +253,6 @@ export default function CourseInformationForm() {
         register={register}
         errors={errors}
         setValue={setValue}
-        getValues={getValues}
       />
       {/* Course Thumbnail Image */}
       <Upload
@@ -290,7 +287,6 @@ export default function CourseInformationForm() {
         register={register}
         setValue={setValue}
         errors={errors}
-        getValues={getValues}
       />
       {/* Next Button */}
       <div className="flex justify-end gap-x-2">

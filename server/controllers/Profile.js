@@ -5,6 +5,7 @@ const { uploadImageToCloudinary } = require("../utils/imageUploader");
 const env = require("../config/env");
 const { parsePagination } = require("../utils/pagination");
 const { getOrSetCache, invalidateCache, invalidatePattern, CACHE_KEYS } = require("../utils/cache");
+const { convertSecondsToDuration } = require("../utils/secToDuration");
 // Method for updating a profile
 exports.updateProfile = async (req, res) => {
 	try {
@@ -125,6 +126,9 @@ exports.getEnrolledCourses = async (req, res) => {
                     path: "courses",
                     populate: {
                         path: "courseContent",
+                        populate: {
+                            path: "subSection",
+                        },
                     },
                 })
                 .populate("courseProgress")
@@ -138,15 +142,28 @@ exports.getEnrolledCourses = async (req, res) => {
                     (courseProgress) => courseProgress && String(courseProgress.courseID) === String(course._id),
                 );
                 const totalLectures = (course.courseContent || []).reduce(
-                    (total, section) => total + (section?.subSection?.length || 0),
+                    (total, section) => total + (section?.subSection || []).filter(Boolean).length,
                     0,
                 );
                 const completedLectures = Math.min(progress?.completedVideos?.length || 0, totalLectures);
                 const completionPercentage = totalLectures
                     ? Math.round((completedLectures / totalLectures) * 100)
                     : progress?.completionPercentage || 0;
+                const totalDurationInSeconds = (course.courseContent || []).reduce(
+                    (courseDuration, section) =>
+                        courseDuration +
+                        (section?.subSection || []).reduce((sectionDuration, subSection) => {
+                            const duration = Number.parseFloat(subSection?.timeDuration);
+                            return Number.isFinite(duration) ? sectionDuration + duration : sectionDuration;
+                        }, 0),
+                    0,
+                );
 
-                return { ...course, progressPercentage: completionPercentage };
+                return {
+                    ...course,
+                    totalDuration: convertSecondsToDuration(totalDurationInSeconds),
+                    progressPercentage: completionPercentage,
+                };
             });
 
             // Apply pagination to enrolled courses if requested, strictly clamping limit to max 10
@@ -221,7 +238,6 @@ exports.updateDisplayPicture = async (req, res) => {
 		Image,
 		env.CLOUDINARY.FOLDER_NAME
 	);
-	console.log(uploadDetails);
 
 	const updatedImage = await User.findByIdAndUpdate({_id:id},{image:uploadDetails.secure_url},{ new: true });
 

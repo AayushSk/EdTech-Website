@@ -55,6 +55,20 @@ const cartSlice = createSlice({
         toast.success("Course removed from cart")
       }
     },
+    removePurchasedCourses: (state, action) => {
+      const purchasedCourseIds = new Set((action.payload || []).map(String))
+      state.cart = state.cart.filter(
+        (course) => !purchasedCourseIds.has(String(course._id))
+      )
+      state.totalItems = state.cart.length
+      state.total = state.cart.reduce(
+        (total, course) => total + (Number(course.price) || 0),
+        0
+      )
+      localStorage.setItem("cart", JSON.stringify(state.cart))
+      localStorage.setItem("total", JSON.stringify(state.total))
+      localStorage.setItem("totalItems", JSON.stringify(state.totalItems))
+    },
     resetCart: (state) => {
       state.cart = []
       state.total = 0
@@ -67,6 +81,11 @@ const cartSlice = createSlice({
   },
 })
 
-export const { addToCart, removeFromCart, resetCart } = cartSlice.actions
+export const {
+  addToCart,
+  removeFromCart,
+  removePurchasedCourses,
+  resetCart,
+} = cartSlice.actions
 
 export default cartSlice.reducer;

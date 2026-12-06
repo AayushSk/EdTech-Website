@@ -17,7 +17,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange, disabled = false })
         type="button"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={disabled || currentPage <= 1}
-        className="rounded border border-richblack-600 px-3 py-2 text-richblack-100 disabled:cursor-not-allowed disabled:opacity-40"
+        className="min-h-11 rounded border border-richblack-600 px-2 py-2 text-richblack-100 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
       >
         Previous
       </button>
@@ -31,7 +31,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange, disabled = false })
             onClick={() => onPageChange(page)}
             disabled={disabled}
             aria-current={page === currentPage ? "page" : undefined}
-            className={`min-w-10 rounded border px-3 py-2 ${
+            className={`min-h-11 min-w-11 rounded border px-2 py-2 ${
               page === currentPage
                 ? "border-yellow-50 bg-yellow-50 text-richblack-900"
                 : "border-richblack-600 text-richblack-100 hover:border-richblack-300"
@@ -45,7 +45,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange, disabled = false })
         type="button"
         onClick={() => onPageChange(currentPage + 1)}
         disabled={disabled || currentPage >= totalPages}
-        className="rounded border border-richblack-600 px-3 py-2 text-richblack-100 disabled:cursor-not-allowed disabled:opacity-40"
+        className="min-h-11 rounded border border-richblack-600 px-2 py-2 text-richblack-100 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
       >
         Next
       </button>

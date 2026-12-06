@@ -1,4 +1,5 @@
 const Course = require("../models/Course");
+const mongoose = require("mongoose");
 const Category = require("../models/Category");
 const User = require("../models/User");
 const { uploadImageToCloudinary } = require("../utils/imageUploader");
@@ -30,7 +31,6 @@ exports.createCourse = async (req, res) => {
 
 		// Get thumbnail image from request files
 		const thumbnail = req.files.thumbnailImage;
-		console.log(thumbnail);
 		// Check if any of the required fields are missing
 		if (
 			!courseName ||
@@ -46,12 +46,9 @@ exports.createCourse = async (req, res) => {
 				message: "All Fields are Mandatory",
 			});
 		}
-		console.log("required done");
-
 		if (!status || status === undefined) {
 			status = "Draft";
 		}
-		console.log("draft done");
 
 		// Check if the user is an instructor
 		const instructorDetails = await User.findById(userId, {
@@ -65,8 +62,6 @@ exports.createCourse = async (req, res) => {
 				message: "Instructor Details Not Found",
 			});
 		}
-		console.log("Account type done");
-
 		// Check if the tag given is valid
 		const categoryDetails = await Category.findById(category);
 		if (!categoryDetails) {
@@ -75,16 +70,22 @@ exports.createCourse = async (req, res) => {
 				message: "Category Details Not Found",
 			});
 		}
-		console.log("category done");
 
 		// Upload the Thumbnail to Cloudinary
-		const thumbnailImage = await uploadImageToCloudinary(
-			thumbnail,
-			env.CLOUDINARY.FOLDER_NAME
-		);
-		console.log("upload done");
+		let thumbnailImage;
+		try {
+			thumbnailImage = await uploadImageToCloudinary(
+				thumbnail,
+				env.CLOUDINARY.FOLDER_NAME
+			);
+		} catch {
+			return res.status(502).json({
+				success: false,
+				message:
+					"Thumbnail upload failed. Verify the Cloudinary configuration and upload permissions.",
+			});
+		}
 
-		console.log(thumbnailImage);
 		// Create a new course with the given details
 		const newCourse = await Course.create({
 			courseName,
@@ -123,9 +124,8 @@ exports.createCourse = async (req, res) => {
 		);
 		// Invalidate course list caches so new course shows up in catalog
 		await invalidatePattern("courses:page:*");
-		if (category) {
-			await invalidateCache(CACHE_KEYS.CATEGORY_PAGE_DETAILS(category));
-		}
+		await invalidatePattern(CACHE_KEYS.CATEGORY_PAGE_DETAILS_PATTERN);
+		await invalidateCache(CACHE_KEYS.MOST_POPULAR_COURSES);
 		if (userId) {
 			await invalidateCache(CACHE_KEYS.INSTRUCTOR_DASHBOARD(userId));
 			await invalidatePattern(`instructor:${userId}:courses:*`);
@@ -139,11 +139,14 @@ exports.createCourse = async (req, res) => {
 		});
 	} catch (error) {
 		// Handle any errors that occur during the creation of the course
-		console.error(error);
+		console.error("Course creation failed", {
+			name: error?.name,
+			code: error?.code,
+			message: error?.message,
+		});
 		res.status(500).json({
 			success: false,
 			message: "Failed to create course",
-			error: error.message,
 		});
 	}
 };
@@ -210,7 +213,7 @@ exports.getAllCourses = async (req, res) => {
 
 exports.getCourseDetails = async (req, res) => {
 	try {
-		const { courseId } = req.body;
+		const { courseId } = req.query;
 		if (!courseId) {
 			return res.status(400).json({
 				success: false,
@@ -222,7 +225,7 @@ exports.getCourseDetails = async (req, res) => {
 
 		// Cache for 30 minutes (1800 seconds)
 		const courseDetails = await getOrSetCache(cacheKey, 1800, async () => {
-			const details = await Course.find({ _id: courseId })
+			const details = await Course.find({ _id: courseId, status: "Published" })
 				.populate({
 					path: "instructor",
 					populate: { path: "additionalDetails" },
@@ -235,7 +238,13 @@ exports.getCourseDetails = async (req, res) => {
 						select: "firstName lastName accountType image",
 					},
 				})
-				.populate({ path: "courseContent", populate: { path: "subSection" } })
+				.populate({
+					path: "courseContent",
+					populate: {
+						path: "subSection",
+						select: "title timeDuration description",
+					},
+				})
 				.exec();
 
 			return details && details.length > 0 ? details : null;
@@ -323,7 +332,7 @@ exports.getInstructorCourses = async (req, res) => {
 //Edit Course Details
 exports.editCourse = async (req, res) => {
 	try {
-	  const { courseId } = req.body
+	  const { courseId } = req.query
 	  const updates = req.body
 	  const course = await Course.findById(courseId)
   
@@ -377,12 +386,8 @@ exports.editCourse = async (req, res) => {
 	  // Invalidate specific course cache, category page, and paginated course list
 	  await invalidateCache(CACHE_KEYS.COURSE_DETAILS(courseId));
 	  await invalidatePattern("courses:page:*");
-	  if (course.category) {
-		await invalidateCache(CACHE_KEYS.CATEGORY_PAGE_DETAILS(course.category._id || course.category));
-	  }
-	  if (updates.category && String(updates.category) !== String(course.category?._id || course.category)) {
-		await invalidateCache(CACHE_KEYS.CATEGORY_PAGE_DETAILS(updates.category));
-	  }
+	  await invalidatePattern(CACHE_KEYS.CATEGORY_PAGE_DETAILS_PATTERN);
+	  await invalidateCache(CACHE_KEYS.MOST_POPULAR_COURSES);
 	  const instructorId = course.instructor?._id || course.instructor || req.user.id;
 	  if (instructorId) {
 		await invalidateCache(CACHE_KEYS.INSTRUCTOR_DASHBOARD(instructorId));
@@ -410,8 +415,24 @@ exports.editCourse = async (req, res) => {
   //get full course details
   exports.getFullCourseDetails = async (req, res) => {
 	try {
-	  const { courseId } = req.body
+	  const { courseId } = req.query
 	  const userId = req.user.id
+	  if (!mongoose.Types.ObjectId.isValid(courseId)) {
+		return res.status(400).json({
+		  success: false,
+		  message: "A valid course ID is required",
+		})
+	  }
+	  const enrolledCourse = await Course.exists({
+		_id: courseId,
+		studentsEnrolled: userId,
+	  })
+	  if (!enrolledCourse) {
+		return res.status(403).json({
+		  success: false,
+		  message: "Course enrollment is required to view lessons",
+		})
+	  }
 	  const courseDetails = await Course.findOne({
 		_id: courseId,
 	  })
@@ -485,7 +506,7 @@ exports.editCourse = async (req, res) => {
 //Delete Course
 exports.deleteCourse = async (req, res) => {
 	try {
-	  const { courseId } = req.body
+	  const { courseId } = req.params
 	  // Find the course
 	  const course = await Course.findById(courseId)
 	  if (!course) {
@@ -533,9 +554,8 @@ exports.deleteCourse = async (req, res) => {
 	  // Invalidate course caches
 	  await invalidateCache(CACHE_KEYS.COURSE_DETAILS(courseId));
 	  await invalidatePattern("courses:page:*");
-	  if (course.category) {
-		await invalidateCache(CACHE_KEYS.CATEGORY_PAGE_DETAILS(course.category._id || course.category));
-	  }
+	  await invalidatePattern(CACHE_KEYS.CATEGORY_PAGE_DETAILS_PATTERN);
+	  await invalidateCache(CACHE_KEYS.MOST_POPULAR_COURSES);
 	  const instructorId = course.instructor?._id || course.instructor;
 	  if (instructorId) {
 		await invalidateCache(CACHE_KEYS.INSTRUCTOR_DASHBOARD(instructorId));
@@ -561,12 +581,8 @@ exports.deleteCourse = async (req, res) => {
   //search course by title,description and tags array
   exports.searchCourse = async (req, res) => {
 	try {
-	  const { searchQuery } = req.body;
-	  const paginationInput = {
-		page: req.query.page || req.body.page,
-		limit: req.query.limit || req.body.limit,
-	  };
-	  const { page, limit, skip } = parsePagination(paginationInput, 10, 10);
+	  const { searchQuery } = req.query;
+	  const { page, limit, skip } = parsePagination(req.query, 10, 10);
 
 	  // Sanitize and escape regex characters to prevent ReDoS or regex injection
 	  const safeQuery = sanitizeRegex(searchQuery, 100);

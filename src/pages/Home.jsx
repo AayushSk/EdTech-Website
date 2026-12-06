@@ -10,7 +10,7 @@ import LearningLanguageSection from '../components/core/HomePage/LearningLanguag
 import InstructorSection from '../components/core/HomePage/InstructorSection'
 import ReviewSection from '../components/core/HomePage/ReviewSection'
 import ExploreMore from '../components/core/HomePage/ExploreMore'
-import Footer from '../components/common/Footer'
+import MostPopularCourses from '../components/core/HomePage/MostPopularCourses'
 function Home() {
   return (
     <div>
@@ -121,6 +121,7 @@ function Home() {
                 <ExploreMore/>
 
         </div>
+        <MostPopularCourses />
         {/* section 2 */}
         <div className="bg-pure-greys-5 text-richblack-700 ">
             <div className='homepage_bg h-[320px]'>
@@ -173,12 +174,6 @@ function Home() {
             <InstructorSection/>
             <ReviewSection/>
         </div>
-        {/* footer */}
-        <div className="bg-richblack-800 text-richblack-400  flex items-center justify-center">
-            <Footer/>
-        </div>
-
-
     </div>
   )
 }

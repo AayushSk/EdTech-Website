@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useDropzone } from "react-dropzone"
 import { FiUploadCloud } from "react-icons/fi"
 
@@ -20,13 +20,13 @@ export default function Upload({
   const [previewSource, setPreviewSource] = useState(
     viewData ? viewData : editData ? editData : ""
   )
-  const inputRef = useRef(null)
 
   const onDrop = (acceptedFiles) => {
     const file = acceptedFiles[0]
     if (file) {
       previewFile(file)
       setSelectedFile(file)
+      setValue(name, file, { shouldValidate: true })
     }
   }
 
@@ -52,14 +52,14 @@ export default function Upload({
   }, [register])
 
   useEffect(() => {
-    setValue(name, selectedFile)
+    setValue(name, selectedFile, { shouldValidate: Boolean(selectedFile) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedFile, setValue])
 
   return (
     <div className="flex flex-col space-y-2">
       <label className="text-sm text-richblack-5" htmlFor={name}>
-        {label} {!viewData && <sup className="text-pink-200">*</sup>}
+        {label} {!viewData && required && <sup className="text-pink-200">*</sup>}
       </label>
       <div
         className={`${isDragActive ? "bg-richblack-600" : "bg-richblack-700"
@@ -82,7 +82,7 @@ export default function Upload({
                 onClick={() => {
                   setPreviewSource("")
                   setSelectedFile(null)
-                  setValue(name, null)
+                  setValue(name, null, { shouldValidate: true })
                 }}
                 className="mt-3 text-richblack-400 underline"
               >
@@ -95,7 +95,7 @@ export default function Upload({
             className="flex w-full flex-col items-center p-6"
             {...getRootProps()}
           >
-            <input {...getInputProps()} ref={inputRef} />
+            <input {...getInputProps()} />
             <div className="grid aspect-square w-14 place-items-center rounded-full bg-pure-greys-800">
               <FiUploadCloud className="text-2xl text-yellow-50" />
             </div>

@@ -14,7 +14,7 @@ export default function RenderTotalAmount() {
   const dispatch = useDispatch()
 
   const handleBuyCourse = async () => {
-    if (loadingRef.current) return
+    if (loadingRef.current || !cart.length) return
 
     const courses = cart.map((course) => course._id)
     loadingRef.current = true
@@ -28,14 +28,26 @@ export default function RenderTotalAmount() {
   }
 
   return (
-    <div className="min-w-[280px] rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-6">
-      <p className="mb-1 text-sm font-medium text-richblack-300">Total:</p>
-      <p className="mb-6 text-3xl font-medium text-yellow-100">₹ {total}</p>
+    <aside className="w-full shrink-0 rounded-xl border border-richblack-700 bg-richblack-800 p-5 sm:p-6 lg:sticky lg:top-6 lg:w-80">
+      <h2 className="text-lg font-semibold text-white">Order summary</h2>
+      <div className="mt-5 flex items-center justify-between gap-3 text-sm text-richblack-200">
+        <span>Courses</span>
+        <span>{cart.length}</span>
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-richblack-700 pt-4">
+        <p className="font-medium text-richblack-200">Total</p>
+        <p className="text-2xl font-semibold text-yellow-50">
+          ₹{(Number(total) || 0).toLocaleString("en-IN")}
+        </p>
+      </div>
+      <p className="mt-3 text-xs leading-5 text-richblack-300">
+        You’ll get access to these courses after your payment is verified.
+      </p>
       <IconBtn
-        text={loading ? "Opening Checkout..." : "Buy Now"}
+        text={loading ? "Opening checkout..." : "Continue to checkout"}
         onclick={handleBuyCourse}
-        disabled={loading}
-        customClasses="w-full justify-center"
+        disabled={loading || !cart.length}
+        customClasses="mt-6 min-h-12 w-full justify-center"
       >
         {loading && (
           <span
@@ -44,6 +56,6 @@ export default function RenderTotalAmount() {
           />
         )}
       </IconBtn>
-    </div>
+    </aside>
   )
 }

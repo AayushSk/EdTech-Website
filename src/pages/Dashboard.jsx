@@ -18,14 +18,13 @@ const Dashboard = () => {
     }
 
     return (
-        <div className='relative flex min-h-[calc(100vh-3.5rem)]'>
+        <div className='relative flex min-h-[calc(100vh-3.5rem)] flex-1 items-stretch'>
             <Sidebar />
-            <div className='min-h-[calc(100vh-3.5rem)] overflow-auto flex justify-center items-center w-full'>
-                <div className='mx-auto w-11/12 max-w-maxContent py-10'>
+            <main className='min-h-[calc(100vh-3.5rem)] min-w-0 flex-1'>
+                <div className='mx-auto w-11/12 max-w-maxContent py-8 sm:py-10'>
                     <Outlet />
                 </div>
-
-            </div>
+            </main>
         </div>
     )
 }

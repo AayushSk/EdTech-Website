@@ -18,16 +18,10 @@ const SIdebar = () => {
             <div className='mt-10'>Loading...</div>
         )
     }
-    const clickHandler=(e)=>{
-        e.preventDefault();
-        dispatch(logout(navigate));
-    
-      }
-
   return (
-    <div className=''>
-        <div className='flex min-w-[220px] flex-col  border-r-[1px] border-r-richblack-700 h-[calc(100vh-3.5rem)] bg-richblack-800 py-10'>
-            <div className='flex flex-col w-full'>
+    <aside className='flex w-16 shrink-0 self-stretch border-r border-r-richblack-700 bg-richblack-800 sm:w-[220px]'>
+        <div className='flex min-h-[calc(100vh-3.5rem)] h-full w-full flex-col py-8'>
+            <div className='flex w-full flex-col'>
                 {
                    sidebarLinks.map((link, index) =>{
                     if(link.type && user?.accountType !== link.type) return null; //conditional rendering
@@ -39,33 +33,36 @@ const SIdebar = () => {
 
             </div>
 
-            <div className='mx-auto mt-6 mb-6 h-[1px] w-10/12 bg-richblack-500'></div>
-            <div className=' flex flex-col'>
+            <div className='mx-auto mt-6 mb-6 h-px w-10/12 bg-richblack-500'></div>
+            <div className='flex flex-col'>
                 <SidebarLinks
-                link={{name:"Settings",path:"dashboard/settings"}} iconName={"VscSettingsGear"}
+                link={{name:"Settings",path:"/dashboard/settings"}} iconName={"VscSettingsGear"}
                 />
                 <button
+                    type="button"
+                    aria-label="Log out"
                     onClick={()=>setConfirmationModal({
-                        text1:"Are you sure?",
-                        text2:"You will be logged out of your Account",
-                        btn1Text:"Logout",
+                        text1:"Log out?",
+                        text2:"Are you sure you want to log out of your account?",
+                        btn1Text:"Log out",
                         btn2Text:"Cancel",
-                        btn1Handler:()=>dispatch(logout(navigate)),
+                        btn1Handler:()=>{
+                            setConfirmationModal(null)
+                            dispatch(logout(navigate))
+                        },
                         btn2Handler:()=>setConfirmationModal(null),
-
                     })}
-                    className='text-sm font-medium text-richblack-300 '
+                    className='w-full text-left text-sm font-medium text-richblack-300 transition-colors hover:text-richblack-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-50'
                 > 
-                <div className='flex items-center gap-x-3 px-8 py-2'>
-                    <VscSignOut className='text-lg'/>
-                    <p onClick={clickHandler} >Logout</p>
-
-                </div>
+                    <span className='flex items-center gap-x-3 px-4 py-3 sm:px-8'>
+                        <VscSignOut className='shrink-0 text-lg'/>
+                        <span className="hidden sm:inline">Log out</span>
+                    </span>
                 </button>
             </div>
         </div>
         {confirmationModal && <ConfirmationModal modalData={confirmationModal}/> }
-    </div>
+    </aside>
   )
 }
 

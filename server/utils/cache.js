@@ -28,11 +28,14 @@ if (env.REDIS.URL && env.REDIS.TOKEN) {
 const CACHE_KEYS = {
     // Categories
     ALL_CATEGORIES: "categories:all",
-    CATEGORY_PAGE_DETAILS: (categoryId) => `category:${categoryId}:page_details`,
+    CATEGORY_PAGE_DETAILS: (categoryId, page, limit, searchQuery) =>
+        `category:${categoryId}:page_details:p${page}:l${limit}:q${encodeURIComponent(searchQuery || "")}`,
+    CATEGORY_PAGE_DETAILS_PATTERN: "category:*:page_details:*",
+    MOST_POPULAR_COURSES: "courses:most_popular",
 
     // Courses
     ALL_COURSES: (page, limit) => `courses:page:${page}:limit:${limit}`,
-    COURSE_DETAILS: (courseId) => `course:${courseId}:details`,
+    COURSE_DETAILS: (courseId) => `course:${courseId}:details:v2`,
     INSTRUCTOR_COURSES: (instructorId, page, limit) => `instructor:${instructorId}:courses:p${page}:l${limit}`,
     SEARCH_COURSES: (query, page, limit) => `courses:search:${query || "all"}:p${page}:l${limit}`,
 
@@ -42,7 +45,7 @@ const CACHE_KEYS = {
 
     // User & Profile
     USER_PROFILE: (userId) => `user:${userId}:profile`,
-    USER_ENROLLED_COURSES: (userId, page, limit) => `user:${userId}:enrolled_courses:p${page || "all"}:l${limit || "all"}`,
+    USER_ENROLLED_COURSES: (userId, page, limit) => `user:${userId}:enrolled_courses:v2:p${page || "all"}:l${limit || "all"}`,
     INSTRUCTOR_DASHBOARD: (instructorId) => `instructor:${instructorId}:dashboard`,
 };
 

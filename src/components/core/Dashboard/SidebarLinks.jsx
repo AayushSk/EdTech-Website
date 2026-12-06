@@ -13,13 +13,14 @@ const SidebarLinks = ({ link, iconName }) => {
     return (
         <NavLink
             to={link.path}
-            className={` relative px-8 py-2 text-sm font-medium ${matchRoute(link.path) ? "bg-yellow-700" : "bg-opacity-0"}`}
+            aria-label={link.name}
+            className={`relative px-5 py-3 text-sm font-medium transition-colors sm:px-8 ${matchRoute(link.path) ? "bg-yellow-700" : "bg-opacity-0"}`}
         >
             <span className={`absolute left-0 top-0 h-full w-[0.2rem] bg-yellow-50 ${matchRoute(link.path) ? "opacity-100" : "opacity-0"}`}></span>
 
             <div className={` flex items-center gap-x-2 ${matchRoute(link.path) ? "text-yellow-50" : "text-richblack-50"}`}>
                 {Icon && <Icon className="text-lg" />}
-                <span>{link.name}</span>
+                <span className="hidden sm:inline">{link.name}</span>
 
             </div>
         </NavLink>

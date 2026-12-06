@@ -30,12 +30,12 @@ export default function EditProfile() {
     <>
       <form onSubmit={handleSubmit(submitProfileForm)}>
         {/* Profile Information */}
-        <div className="my-10 flex flex-col gap-y-6 rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-8 px-12">
-          <h2 className="text-lg font-semibold text-richblack-5">
+        <div className="my-8 flex flex-col gap-y-6 rounded-xl border border-richblack-700 bg-richblack-800 p-5 sm:p-8">
+          <h2 className="text-lg font-semibold text-white">
             Profile Information
           </h2>
-          <div className="flex flex-col gap-5 lg:flex-row">
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <label htmlFor="firstName" className="lable-style">
                 First Name
               </label>
@@ -54,7 +54,7 @@ export default function EditProfile() {
                 </span>
               )}
             </div>
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+            <div className="flex min-w-0 flex-col gap-2">
               <label htmlFor="lastName" className="lable-style">
                 Last Name
               </label>
@@ -62,7 +62,7 @@ export default function EditProfile() {
                 type="text"
                 name="lastName"
                 id="lastName"
-                placeholder="Enter first name"
+                placeholder="Enter last name"
                 className="form-style"
                 {...register("lastName", { required: true })}
                 defaultValue={user?.lastName}
@@ -75,8 +75,8 @@ export default function EditProfile() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-5 lg:flex-row">
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <label htmlFor="dateOfBirth" className="lable-style">
                 Date of Birth
               </label>
@@ -103,7 +103,7 @@ export default function EditProfile() {
                 </span>
               )}
             </div>
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+            <div className="flex min-w-0 flex-col gap-2">
               <label htmlFor="gender" className="lable-style">
                 Gender
               </label>
@@ -125,14 +125,14 @@ export default function EditProfile() {
               </select>
               {errors.gender && (
                 <span className="-mt-1 text-[12px] text-yellow-100">
-                  Please enter your Date of Birth.
+                  Please select your gender.
                 </span>
               )}
             </div>
           </div>
 
-          <div className="flex flex-col gap-5 lg:flex-row">
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <label htmlFor="contactNumber" className="lable-style">
                 Contact Number
               </label>
@@ -158,16 +158,16 @@ export default function EditProfile() {
                 </span>
               )}
             </div>
-            <div className="flex flex-col gap-2 lg:w-[48%]">
+            <div className="flex min-w-0 flex-col gap-2">
               <label htmlFor="about" className="lable-style">
                 About
               </label>
-              <input
-                type="text"
+              <textarea
                 name="about"
                 id="about"
                 placeholder="Enter Bio Details"
-                className="form-style"
+                rows={3}
+                className="form-style resize-y"
                 {...register("about", { required: true })}
                 defaultValue={user?.additionalDetails?.about}
               />
@@ -185,7 +185,8 @@ export default function EditProfile() {
             onClick={() => {
               navigate("/dashboard/my-profile")
             }}
-            className="cursor-pointer rounded-md bg-richblack-700 py-2 px-5 font-semibold text-richblack-50"
+            type="button"
+            className="min-h-11 cursor-pointer rounded-md bg-richblack-700 px-5 py-2 font-semibold text-richblack-50 transition-colors hover:bg-richblack-600"
           >
             Cancel
           </button>

@@ -5,7 +5,11 @@ import { apiConnector } from "./apiconnector"
 import { profileEndpoints } from "./apis"
 import { logout } from "./authAPI"
 
-const { GET_USER_DETAILS_API, GET_USER_ENROLLED_COURSES_API, GET_INSTRUCTOR_DATA_API } = profileEndpoints
+const {
+  GET_USER_DETAILS_API,
+  GET_USER_ENROLLED_COURSES_API,
+  GET_ALL_INSTRUCTOR_DASHBOARD_DETAILS_API,
+} = profileEndpoints
 
 export function getUserDetails(navigate) {
   return async (dispatch) => {
@@ -68,20 +72,33 @@ export async function getUserEnrolledCourses(page = 1, limit = 10) {
   return result
 }
 
-export async function getInstructorData() {
+export async function getInstructorData(signal) {
   const toastId = toast.loading("Loading...");
-  let result = [];
   try{
-    const response = await apiConnector("GET", GET_INSTRUCTOR_DATA_API)
-
+    const response = await apiConnector(
+      "GET",
+      GET_ALL_INSTRUCTOR_DASHBOARD_DETAILS_API,
+      null,
+      null,
+      null,
+      signal
+    )
     console.log("GET_INSTRUCTOR_API_RESPONSE", response);
-    result = response?.data?.courses
-
+    if (!response?.data?.success || !Array.isArray(response.data.data)) {
+      throw new Error(
+        response?.data?.message || "Invalid instructor dashboard response."
+      )
+    }
+    return response.data.data
   }
   catch(error) {
     console.log("GET_INSTRUCTOR_API ERROR", error);
-    toast.error("Could not Get Instructor Data")
+    throw new Error(
+      error?.response?.data?.message ||
+        error?.message ||
+        "Could not load instructor dashboard."
+    )
+  } finally {
+    toast.dismiss(toastId);
   }
-  toast.dismiss(toastId);
-  return result;
 }

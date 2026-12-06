@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+    .lable-style {
+        @apply text-sm font-medium text-richblack-25;
+    }
+
+    .form-style {
+        @apply w-full rounded-lg border border-richblack-600 bg-richblack-700 px-3 py-2 text-richblack-5 placeholder:text-richblack-400 focus:border-yellow-50 focus:outline-none focus:ring-1 focus:ring-yellow-50;
+    }
+}
+
 html,body {
     overflow-x:hidden;
 }

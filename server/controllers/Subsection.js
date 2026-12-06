@@ -4,20 +4,85 @@ const SubSection = require("../models/SubSection");
 const Course = require("../models/Course");
 const { uploadImageToCloudinary } = require("../utils/imageUploader");
 const env = require("../config/env");
+const cloudinary = require("cloudinary").v2;
 const { invalidateCache, CACHE_KEYS } = require("../utils/cache");
+
+exports.generateVideoUploadSignature = async (req, res) => {
+	try {
+		const { CLOUD_NAME, API_KEY, API_SECRET, FOLDER_NAME } = env.CLOUDINARY;
+		if (!CLOUD_NAME || !API_KEY || !API_SECRET) {
+			return res.status(500).json({
+				success: false,
+				message: "Cloudinary upload is not configured on the server.",
+			});
+		}
+
+		const timestamp = Math.floor(Date.now() / 1000);
+		const paramsToSign = { timestamp };
+		if (FOLDER_NAME) {
+			paramsToSign.folder = FOLDER_NAME;
+		}
+
+		const signature = cloudinary.utils.api_sign_request(
+			paramsToSign,
+			API_SECRET
+		);
+
+		return res.status(200).json({
+			success: true,
+			data: {
+				cloudName: CLOUD_NAME,
+				apiKey: API_KEY,
+				timestamp,
+				folder: paramsToSign.folder || null,
+				signature,
+			},
+		});
+	} catch (error) {
+		console.error("Could not sign lecture video upload:", error.message);
+		return res.status(500).json({
+			success: false,
+			message: "Could not prepare lecture video upload.",
+		});
+	}
+};
+
 // Create a new sub-section for a given section
 exports.createSubSection = async (req, res) => {
 	try {
 		// Extract necessary information from the request body
-		const { sectionId, title , description,courseId } = req.body;
-		const video = req.files.videoFile;
+		const { sectionId, title, description, courseId, videoUrl } = req.body || {};
 
 		// Check if all necessary fields are provided
-		if (!sectionId || !title || !description || !video || !courseId ) {
-			return res
-				.status(404)
-				.json({ success: false, message: "All Fields are Required" });
-		} 
+		if (!sectionId || !title || !description || !courseId || !videoUrl) {
+			return res.status(400).json({
+				success: false,
+				message:
+					"Section, course, title, description, and video URL are required.",
+			});
+		}
+
+		let parsedVideoUrl;
+		try {
+			parsedVideoUrl = new URL(videoUrl);
+		} catch {
+			return res.status(400).json({
+				success: false,
+				message: "A valid Cloudinary video URL is required.",
+			});
+		}
+
+		const cloudinaryVideoPath = `/${env.CLOUDINARY.CLOUD_NAME}/video/upload/`;
+		if (
+			parsedVideoUrl.protocol !== "https:" ||
+			parsedVideoUrl.hostname !== "res.cloudinary.com" ||
+			!parsedVideoUrl.pathname.startsWith(cloudinaryVideoPath)
+		) {
+			return res.status(400).json({
+				success: false,
+				message: "A valid Cloudinary video URL is required.",
+			});
+		}
 
 		const ifsection= await Section.findById(sectionId);
 		if (!ifsection) {
@@ -27,19 +92,12 @@ exports.createSubSection = async (req, res) => {
         }
 
 
-		// Upload the video file to Cloudinary
-		const uploadDetails = await uploadImageToCloudinary(
-			video,
-			env.CLOUDINARY.FOLDER_NAME
-		);
-
-		console.log(uploadDetails);
 		// Create a new sub-section with the necessary information
 		const SubSectionDetails = await SubSection.create({
 			title: title,
 			// timeDuration: timeDuration,
 			description: description,
-			videoUrl: uploadDetails.secure_url,
+			videoUrl,
 		});
 
 		// Update the corresponding section with the newly created sub-section
@@ -122,8 +180,7 @@ exports.updateSubSection = async (req,res) => {
 exports.deleteSubSection = async(req, res) => {
 
 	try {
-		const {subSectionId,courseId} = req.body;
-		const sectionId=req.body.sectionId;
+		const { subSectionId, sectionId, courseId } = req.params;
 	if(!subSectionId || !sectionId){
 		return res.status(404).json({
             success: false,

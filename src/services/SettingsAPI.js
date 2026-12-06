@@ -46,7 +46,7 @@ export function updateProfile(formData) {
   return async (dispatch) => {
     const toastId = toast.loading("Loading...")
     try {
-      const response = await apiConnector("PUT", UPDATE_PROFILE_API, formData)
+      const response = await apiConnector("PATCH", UPDATE_PROFILE_API, formData)
       console.log("UPDATE_PROFILE_API API RESPONSE............", response)
 
       if (!response.data.success) {

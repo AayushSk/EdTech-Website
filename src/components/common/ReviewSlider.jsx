@@ -51,8 +51,8 @@ function ReviewSlider({ reviews: reviewsProp = [], pagination: paginationProp = 
 
   return (
     <div className="text-white w-full">
-      <div className="my-[50px] w-full max-w-maxContentTab lg:max-w-maxContent">
-        <div className="flex gap-6 overflow-x-auto pb-2">
+      <div className="my-6 w-full sm:my-8">
+        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 sm:gap-6">
           {validReviews.map((review, i) => {
             const reviewText = review?.review || ""
             const truncatedReview =
@@ -66,9 +66,9 @@ function ReviewSlider({ reviews: reviewsProp = [], pagination: paginationProp = 
             return (
               <div
                 key={i}
-                className="min-w-[260px] flex-1 rounded-lg bg-richblack-800 p-4 text-[14px] text-richblack-25 shadow-sm shadow-richblack-700"
+                className="flex min-h-[260px] w-[85%] basis-[85%] flex-none snap-start flex-col rounded-lg bg-richblack-800 p-5 text-sm text-richblack-25 shadow-sm shadow-richblack-700 sm:w-auto sm:basis-[calc(50%_-_0.75rem)] lg:basis-[calc(33.333%_-_1rem)]"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex min-w-0 items-center gap-4">
                   <img
                     src={
                       review?.user?.image
@@ -76,26 +76,26 @@ function ReviewSlider({ reviews: reviewsProp = [], pagination: paginationProp = 
                         : `https://api.dicebear.com/5.x/initials/svg?seed=${review?.user?.firstName} ${review?.user?.lastName}`
                     }
                     alt=""
-                    className="h-9 w-9 rounded-full object-cover"
+                    className="h-10 w-10 flex-shrink-0 rounded-full object-cover"
                   />
-                  <div className="flex flex-col">
-                    <h1 className="font-semibold text-richblack-5">{`${review?.user?.firstName} ${review?.user?.lastName}`}</h1>
-                    <h2 className="text-[12px] font-medium text-richblack-500">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-semibold leading-5 text-richblack-5">{`${review?.user?.firstName} ${review?.user?.lastName}`}</p>
+                    <p className="mt-1 line-clamp-2 text-xs font-medium leading-5 text-richblack-300">
                       {review?.course?.courseName}
-                    </h2>
+                    </p>
                   </div>
                 </div>
-                <p className="mt-4 font-medium text-richblack-25">
+                <p className="mt-5 flex-1 break-words font-medium leading-6 text-richblack-25">
                   {truncatedReview}
                 </p>
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-5 flex flex-nowrap items-center gap-2">
                   <h3 className="font-semibold text-yellow-100">
                     {Number(review.rating).toFixed(1)}
                   </h3>
                   <ReactStars
                     count={5}
                     value={Number(review.rating)}
-                    size={20}
+                    size={18}
                     edit={false}
                     activeColor="#ffd700"
                     emptyIcon={<FaStar />}

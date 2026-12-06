@@ -7,6 +7,8 @@ const User = require("../models/User");
 
 // This function is used as middleware to authenticate user requests
 exports.auth = async (req, res, next) => {
+	res.set("Cache-Control", "private, no-store");
+
 	try {
 		const token = req.cookies.accessToken;
 
@@ -15,11 +17,9 @@ exports.auth = async (req, res, next) => {
 		if (!token) {
 			return res.status(401).json({ success: false, message: `Token Missing` });
 		}
-        console.log("token found")
 		try {
 			// Verifying the JWT using the secret key stored in environment variables
 			const decode = await jwt.verify(token, env.JWT_SECRET);
-			console.log(decode);
 			// Storing the decoded JWT payload in the request object for further use
 			req.user = decode;
 		} catch (error) {
@@ -76,9 +76,6 @@ exports.isAdmin = async (req, res, next) => {
 exports.isInstructor = async (req, res, next) => {
 	try {
 		const userDetails = await User.findOne({ email: req.user.email });
-		console.log(userDetails);
-
-		console.log(userDetails.accountType);
 
 		if (userDetails.accountType !== "Instructor") {
 			return res.status(401).json({

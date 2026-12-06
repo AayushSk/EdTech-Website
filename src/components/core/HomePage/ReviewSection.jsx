@@ -49,14 +49,17 @@ const ReviewSection = () => {
   }
 
   return (
-    <div className="mt-20 w-full">
-      <div className="flex flex-col max-w-maxContent gap-6 items-center mx-auto">
-        <div className="text-4xl text-center text-white">
+    <section className="mt-16 w-full sm:mt-20" aria-labelledby="homepage-reviews-title">
+      <div className="mx-auto flex w-full max-w-maxContent flex-col items-center gap-4 sm:gap-6">
+        <h2
+          id="homepage-reviews-title"
+          className="px-3 text-center text-3xl font-semibold leading-tight text-white sm:text-4xl"
+        >
           Reviews from other learners
-        </div>
+        </h2>
         <ReviewSlider reviews={validReviews} pagination={pagination} />
       </div>
-    </div>
+    </section>
   )
 }
 

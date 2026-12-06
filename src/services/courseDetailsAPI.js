@@ -1,6 +1,5 @@
 import { toast } from "react-hot-toast"
-
-
+import axios from "axios"
 
 import { apiConnector } from "./apiconnector"
 import { courseEndpoints } from "./apis"
@@ -13,6 +12,7 @@ const {
   EDIT_COURSE_API,
   CREATE_SECTION_API,
   CREATE_SUBSECTION_API,
+  GENERATE_VIDEO_UPLOAD_SIGNATURE_API,
   UPDATE_SECTION_API,
   UPDATE_SUBSECTION_API,
   DELETE_SECTION_API,
@@ -46,9 +46,13 @@ export const fetchCourseDetails = async (courseId) => {
   //   dispatch(setLoading(true));
   let result = null
   try {
-    const response = await apiConnector("POST", COURSE_DETAILS_API, {
-      courseId,
-    })
+    const response = await apiConnector(
+      "GET",
+      COURSE_DETAILS_API,
+      null,
+      null,
+      { courseId }
+    )
     console.log("COURSE_DETAILS_API API RESPONSE............", response)
 
     if (!response.data.success) {
@@ -57,7 +61,10 @@ export const fetchCourseDetails = async (courseId) => {
     result = response.data
   } catch (error) {
     console.log("COURSE_DETAILS_API API ERROR............", error)
-    result = error.response.data
+    result = error?.response?.data || {
+      success: false,
+      message: error?.message || "Could not load course details.",
+    }
     // toast.error(error.response.data.message);
   }
   toast.dismiss(toastId)
@@ -90,15 +97,17 @@ export const addCourseDetails = async (data) => {
     const response = await apiConnector("POST", CREATE_COURSE_API, data, {
       "Content-Type": "multipart/form-data",
     })
-    console.log("CREATE COURSE API RESPONSE............", response)
     if (!response?.data?.success) {
       throw new Error("Could Not Add Course Details")
     }
     toast.success("Course Details Added Successfully")
     result = response?.data?.data
   } catch (error) {
-    console.log("CREATE COURSE API ERROR............", error)
-    toast.error(error.message)
+    toast.error(
+      error?.response?.data?.message ||
+        error?.message ||
+        "Could not add course details."
+    )
   }
   toast.dismiss(toastId)
   return result
@@ -109,7 +118,7 @@ export const editCourseDetails = async (data) => {
   let result = null
   const toastId = toast.loading("Loading...")
   try {
-    const response = await apiConnector("POST", EDIT_COURSE_API, data, {
+    const response = await apiConnector("PATCH", EDIT_COURSE_API, data, {
       "Content-Type": "multipart/form-data",
     })
     console.log("EDIT COURSE API RESPONSE............", response)
@@ -147,20 +156,80 @@ export const createSection = async (data) => {
 }
 
 // create a subsection
-export const createSubSection = async (data) => {
+export const createSubSection = async (data, onUploadProgress) => {
   let result = null
   const toastId = toast.loading("Loading...")
   try {
-    const response = await apiConnector("POST", CREATE_SUBSECTION_API, data)
+    if (!data?.videoFile) {
+      throw new Error("Choose a lecture video before saving.")
+    }
+
+    const signatureResponse = await apiConnector(
+      "POST",
+      GENERATE_VIDEO_UPLOAD_SIGNATURE_API
+    )
+    const uploadSignature = signatureResponse?.data?.data
+    if (!signatureResponse?.data?.success || !uploadSignature?.signature) {
+      throw new Error(
+        signatureResponse?.data?.message ||
+          "Could not prepare the lecture video upload."
+      )
+    }
+
+    const uploadData = new FormData()
+    uploadData.append("file", data.videoFile)
+    uploadData.append("api_key", uploadSignature.apiKey)
+    uploadData.append("timestamp", uploadSignature.timestamp)
+    uploadData.append("signature", uploadSignature.signature)
+    if (uploadSignature.folder) {
+      uploadData.append("folder", uploadSignature.folder)
+    }
+
+    const uploadResponse = await axios.post(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(
+        uploadSignature.cloudName
+      )}/video/upload`,
+      uploadData,
+      {
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total && onUploadProgress) {
+            onUploadProgress(
+              Math.min(
+                100,
+                Math.round((progressEvent.loaded / progressEvent.total) * 100)
+              )
+            )
+          }
+        },
+      }
+    )
+    const videoUrl = uploadResponse?.data?.secure_url
+    if (!videoUrl) {
+      throw new Error("Cloudinary did not return a secure lecture video URL.")
+    }
+    onUploadProgress?.(null)
+
+    const response = await apiConnector("POST", CREATE_SUBSECTION_API, {
+      sectionId: data.sectionId,
+      title: data.title,
+      description: data.description,
+      courseId: data.courseId,
+      videoUrl,
+    })
     console.log("CREATE SUB-SECTION API RESPONSE............", response)
     if (!response?.data?.success) {
-      throw new Error("Could Not Add Lecture")
+      throw new Error(response?.data?.message || "Could not add lecture.")
     }
     toast.success("Lecture Added")
     result = response?.data?.data
   } catch (error) {
     console.log("CREATE SUB-SECTION API ERROR............", error)
-    toast.error(error.message)
+    toast.error(
+      error?.response?.data?.error?.message ||
+        error?.response?.data?.message ||
+        error?.message ||
+        "Could not add lecture."
+    )
   }
   toast.dismiss(toastId)
   return result
@@ -171,7 +240,7 @@ export const updateSection = async (data) => {
   let result = null
   const toastId = toast.loading("Loading...")
   try {
-    const response = await apiConnector("POST", UPDATE_SECTION_API, data)
+    const response = await apiConnector("PATCH", UPDATE_SECTION_API, data)
     console.log("UPDATE SECTION API RESPONSE............", response)
     if (!response?.data?.success) {
       throw new Error("Could Not Update Section")
@@ -191,7 +260,7 @@ export const updateSubSection = async (data) => {
   let result = null
   const toastId = toast.loading("Loading...")
   try {
-    const response = await apiConnector("POST", UPDATE_SUBSECTION_API, data)
+    const response = await apiConnector("PATCH", UPDATE_SUBSECTION_API, data)
     console.log("UPDATE SUB-SECTION API RESPONSE............", response)
     if (!response?.data?.success) {
       throw new Error("Could Not Update Lecture")
@@ -211,7 +280,10 @@ export const deleteSection = async (data) => {
   let result = null
   const toastId = toast.loading("Loading...")
   try {
-    const response = await apiConnector("POST", DELETE_SECTION_API, data)
+    const response = await apiConnector(
+      "DELETE",
+      DELETE_SECTION_API(data.courseId, data.sectionId)
+    )
     console.log("DELETE SECTION API RESPONSE............", response)
     if (!response?.data?.success) {
       throw new Error("Could Not Delete Section")
@@ -230,7 +302,10 @@ export const deleteSubSection = async (data) => {
   let result = null
   const toastId = toast.loading("Loading...")
   try {
-    const response = await apiConnector("POST", DELETE_SUBSECTION_API, data)
+    const response = await apiConnector(
+      "DELETE",
+      DELETE_SUBSECTION_API(data.courseId, data.sectionId, data.subSectionId)
+    )
     console.log("DELETE SUB-SECTION API RESPONSE............", response)
     if (!response?.data?.success) {
       throw new Error("Could Not Delete Lecture")
@@ -272,11 +347,11 @@ export const fetchInstructorCourses = async (page = 1, limit = 10) => {
 }
 
 // delete a course
-export const deleteCourse = async (data) => {
+export const deleteCourse = async (courseId) => {
   const toastId = toast.loading("Loading...")
   let deleted = false
   try {
-    const response = await apiConnector("DELETE", DELETE_COURSE_API, data)
+    const response = await apiConnector("DELETE", DELETE_COURSE_API(courseId))
     console.log("DELETE COURSE API RESPONSE............", response)
     if (!response?.data?.success) {
       throw new Error("Could Not Delete Course")
@@ -298,11 +373,11 @@ export const getFullDetailsOfCourse = async (courseId) => {
   let result = null
   try {
     const response = await apiConnector(
-      "POST",
+      "GET",
       GET_FULL_COURSE_DETAILS_AUTHENTICATED,
-      {
-        courseId,
-      }
+      null,
+      null,
+      { courseId }
     )
     console.log("COURSE_FULL_DETAILS_API API RESPONSE............", response)
 
@@ -312,8 +387,10 @@ export const getFullDetailsOfCourse = async (courseId) => {
     result = response?.data?.data
   } catch (error) {
     console.log("COURSE_FULL_DETAILS_API API ERROR............", error)
-    result = error.response.data
-    // toast.error(error.response.data.message);
+    result = {
+      success: false,
+      message: error?.response?.data?.message || error?.message || "Could not load course details.",
+    }
   }
   toast.dismiss(toastId)
   //   dispatch(setLoading(false));
@@ -332,14 +409,16 @@ export const markLectureAsComplete = async (data) => {
       response
     )
 
-    if (!response.data.message) {
-      throw new Error(response.data.error)
+    if (!response?.data?.success) {
+      throw new Error(response?.data?.message || "Could not mark lecture as complete.")
     }
     toast.success("Lecture Completed")
     result = true
   } catch (error) {
     console.log("MARK_LECTURE_AS_COMPLETE_API API ERROR............", error)
-    toast.error(error.message)
+    toast.error(
+      error?.response?.data?.message || error?.message || "Could not mark lecture as complete."
+    )
     result = false
   }
   toast.dismiss(toastId)

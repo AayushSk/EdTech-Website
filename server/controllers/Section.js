@@ -101,7 +101,7 @@ exports.updateSection = async (req, res) => {
 // DELETE a section
 exports.deleteSection = async (req, res) => {
 	try {
-		const { sectionId,courseId } = req.body;
+		const { sectionId, courseId } = req.params;
 		await Section.findByIdAndDelete(sectionId);
 		if (courseId) {
 			await Course.findByIdAndUpdate(courseId, {

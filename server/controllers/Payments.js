@@ -229,6 +229,8 @@ exports.verifySignature = async (req, res) => {
                     amount: req.body.amount || 0,
                     status: "SUCCESS",
                 });
+                await invalidateCache(CACHE_KEYS.MOST_POPULAR_COURSES);
+                await invalidatePattern(CACHE_KEYS.CATEGORY_PAGE_DETAILS_PATTERN);
 
                 return res.status(200).json({
                     success: true,

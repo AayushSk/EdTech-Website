@@ -7,7 +7,6 @@ import about3 from "../assets/Images/aboutus3.webp"
 import FoundingStory from "../assets/Images/FoundingStory.png"
 import LearningGrid from '../components/core/About US/LearningGrid'
 import GetInTouch from '../components/core/About US/GetInTouch'
-import Footer from '../components/common/Footer'
 
 const data = [
     ["5K", "Active Students"],
@@ -112,8 +111,6 @@ const AboutUs = () => {
             <div className=''>
                 <GetInTouch />
             </div>
-
-            <Footer />
         </div>
     )
 }

@@ -2,7 +2,7 @@ import React from 'react'
 import { useState } from 'react'
 
 import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { login } from '../../../services/authAPI'
 
@@ -11,6 +11,7 @@ const LoginForm = () => {
     const [showPassword, setShowPassword] = useState(false)
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const location = useLocation();
     function changeHandler(event) {
         setFormData((prev) => (
             {
@@ -25,7 +26,9 @@ const LoginForm = () => {
     const handleonSubmit = async (e) => {
         e.preventDefault();
         setIsSubmitting(true);
-        await dispatch(login(formData.email, formData.password, navigate));
+        await dispatch(
+            login(formData.email, formData.password, navigate, location.state?.redirectTo)
+        );
         setIsSubmitting(false);
     };
 

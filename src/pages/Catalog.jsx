@@ -32,6 +32,7 @@ const Catalog = () => {
     const controller = new AbortController();
 
     const fetchInitialData = async () => {
+      setCatalogPage(1);
       try {
         const catResponse = await apiConnector(
           'GET',
@@ -91,11 +92,11 @@ const Catalog = () => {
       try {
         const response = trimmedSearch
           ? await apiConnector(
-              'POST',
+              'GET',
               courseEndpoints.SEARCH_COURSES_API,
+              null,
+              null,
               { searchQuery: trimmedSearch, page: catalogPage, limit: 10 },
-              null,
-              null,
               controller.signal
             )
           : await apiConnector(
@@ -143,24 +144,33 @@ const Catalog = () => {
     const fetchCategoryPage = async () => {
       if (!selectedCategory?._id) {
         setCatalogPageData(null);
+        setPagination(null);
         return;
       }
 
       setLoading(true);
+      setPagination(null);
       try {
         const response = await apiConnector(
-          'POST',
+          'GET',
           catalogData.CATALOGPAGEDATA_API,
-          { categoryId: selectedCategory._id },
           null,
           null,
+          {
+            categoryId: selectedCategory._id,
+            page: catalogPage,
+            limit: 10,
+            searchQuery: debouncedSearchTerm.trim(),
+          },
           controller.signal
         );
         setCatalogPageData(response?.data || {});
+        setPagination(response?.data?.pagination || null);
       } catch (error) {
         if (!isAbortError(error)) {
           console.log('Category page data note:', error?.response?.data?.message || error.message);
           setCatalogPageData({});
+          setPagination(null);
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -169,7 +179,7 @@ const Catalog = () => {
 
     fetchCategoryPage();
     return () => controller.abort();
-  }, [selectedCategory]);
+  }, [selectedCategory, catalogPage, debouncedSearchTerm]);
 
   // 4. Compute base courses depending on whether a category is selected or "All"
   const baseCourses = useMemo(() => {
@@ -353,7 +363,11 @@ const Catalog = () => {
               <span className="text-sm text-richblack-300" aria-live="polite">
                 {loading
                   ? 'Updating courses...'
-                  : `${filteredCourses.length} ${filteredCourses.length === 1 ? 'course' : 'courses'} found`}
+                  : `${pagination?.totalCourses ?? filteredCourses.length} ${
+                      (pagination?.totalCourses ?? filteredCourses.length) === 1
+                        ? 'course'
+                        : 'courses'
+                    } found`}
               </span>
             </div>
 
@@ -374,7 +388,7 @@ const Catalog = () => {
           </div>
         )}
 
-        {!loading && !selectedCategory && pagination?.totalPages > 1 && (
+        {!loading && pagination?.totalPages > 1 && (
           <Pagination
             currentPage={pagination?.currentPage || catalogPage}
             totalPages={pagination.totalPages}
@@ -388,7 +402,7 @@ const Catalog = () => {
           <div className="mt-16 border-t border-richblack-800 pt-12">
             <h2 className="mb-6 text-2xl font-semibold text-white">More courses to explore</h2>
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {otherCourses.slice(0, 6).map(renderCourseCard)}
+              {otherCourses.map(renderCourseCard)}
             </div>
           </div>
         )}

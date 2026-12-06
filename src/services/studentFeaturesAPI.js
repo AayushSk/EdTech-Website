@@ -3,7 +3,7 @@ import { studentEndpoints } from "./apis";
 import { apiConnector } from "./apiconnector";
 import rzpLogo from "../assets/Logo/rzp_logo.png"
 import { setPaymentLoading } from "../slices/courseSlice";
-import { resetCart } from "../slices/cartSlice";
+import { removePurchasedCourses, resetCart } from "../slices/cartSlice";
 import { ENV } from "../config/env";
 
 
@@ -25,7 +25,13 @@ function loadScript(src) {
 }
 
 
-export async function buyCourse(courses, userDetails, navigate, dispatch) {
+export async function buyCourse(
+    courses,
+    userDetails,
+    navigate,
+    dispatch,
+    { clearCartAfterPurchase = true } = {}
+) {
     const toastId = toast.loading("Loading...");
     try {
         //load the script
@@ -40,16 +46,17 @@ export async function buyCourse(courses, userDetails, navigate, dispatch) {
         const orderResponse = await apiConnector("POST", COURSE_PAYMENT_API,
             { courses })
 
-        if (!orderResponse.data.success) {
-            throw new Error(orderResponse.data.message);
+        const order = orderResponse.data;
+        if (!order?.success || !order.orderId || order.amount == null || !order.currency) {
+            throw new Error(order?.message || "Could not create the payment order.");
         }
         console.log("PRINTING orderResponse", orderResponse);
         //options
         const options = {
             key: ENV.RAZORPAY_KEY,
-            currency: orderResponse.data.message.currency,
-            amount: `${orderResponse.data.message.amount}`,
-            order_id: orderResponse.data.message.id,
+            currency: order.currency,
+            amount: `${order.amount}`,
+            order_id: order.orderId,
             name: "StudyNotion",
             description: "Thank You for Purchasing the Course",
             image: rzpLogo,
@@ -59,9 +66,14 @@ export async function buyCourse(courses, userDetails, navigate, dispatch) {
             },
             handler: function (response) {
                 //send successful wala mail
-                sendPaymentSuccessEmail(response, orderResponse.data.message.amount);
+                sendPaymentSuccessEmail(response, order.amount);
                 //verifyPayment
-                verifyPayment({ ...response, courses }, navigate, dispatch);
+                verifyPayment(
+                    { ...response, courses },
+                    navigate,
+                    dispatch,
+                    clearCartAfterPurchase
+                );
             }
         }
         //miss hogya tha 
@@ -94,7 +106,12 @@ async function sendPaymentSuccessEmail(response, amount) {
 }
 
 //verify payment
-async function verifyPayment(bodyData, navigate, dispatch) {
+async function verifyPayment(
+    bodyData,
+    navigate,
+    dispatch,
+    clearCartAfterPurchase = true
+) {
     const toastId = toast.loading("Verifying Payment....");
     dispatch(setPaymentLoading(true));
     try {
@@ -103,9 +120,13 @@ async function verifyPayment(bodyData, navigate, dispatch) {
         if (!response.data.success) {
             throw new Error(response.data.message);
         }
-        toast.success("payment Successful, ypou are addded to the course");
+        toast.success("Payment successful. You are enrolled in the course.");
         navigate("/dashboard/enrolled-courses");
-        dispatch(resetCart());
+        if (clearCartAfterPurchase) {
+            dispatch(resetCart());
+        } else {
+            dispatch(removePurchasedCourses(bodyData.courses));
+        }
     }
     catch (error) {
         console.log("PAYMENT VERIFY ERROR....", error);

@@ -43,7 +43,7 @@ export default function MyCourses() {
   }, [isAuthenticated, currentPage, refreshKey])
 
   const handleDeleteCourse = async (courseId) => {
-    const deleted = await deleteCourse({ courseId })
+    const deleted = await deleteCourse(courseId)
     setConfirmationModal(null)
     if (deleted) setRefreshKey((key) => key + 1)
   }
